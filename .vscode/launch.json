@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch ImageBucketLite",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build ImageBucketLite",
+      "program": "${workspaceFolder}/src/ImageBucketLite/bin/Debug/net10.0/ImageBucketLite.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/ImageBucketLite",
+      "stopAtEntry": false,
+      "console": "internalConsole"
+    }
+  ]
+}

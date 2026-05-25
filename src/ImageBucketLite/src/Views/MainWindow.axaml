@@ -1,0 +1,244 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:ImageBucketLite.Models"
+        xmlns:vm="using:ImageBucketLite.ViewModels"
+        x:Class="ImageBucketLite.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding AppTitle}"
+        Width="1180"
+        Height="760"
+        MinWidth="960"
+        MinHeight="620">
+  <Grid>
+    <Grid ColumnDefinitions="228,*">
+      <Border Grid.Column="0" Classes="aside">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="brand-title" Text="ImageBucket" />
+          <TextBlock Classes="muted" Text="Lite" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,28,0,0" Spacing="8">
+          <ToggleButton Classes="nav-button"
+                        Content="Home"
+                        HorizontalAlignment="Stretch"
+                        IsChecked="{Binding IsHomeSelected, Mode=OneWay}"
+                        Command="{Binding ShowHomeCommand}" />
+          <ToggleButton Classes="nav-button"
+                        Content="历史图片"
+                        HorizontalAlignment="Stretch"
+                        IsChecked="{Binding IsHistorySelected, Mode=OneWay}"
+                        Command="{Binding ShowHistoryCommand}" />
+          <ToggleButton Classes="nav-button"
+                        Content="设置"
+                        HorizontalAlignment="Stretch"
+                        IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
+                        Command="{Binding ShowSettingsCommand}" />
+        </StackPanel>
+
+        <Border Grid.Row="2" Classes="aside-status" Padding="14">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="caption" Text="Recent" />
+            <TextBlock Classes="counter" Text="{Binding RecentSummary}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1" Background="#101114">
+      <Grid IsVisible="{Binding IsHomeSelected}" RowDefinitions="*,224" Margin="24" RowSpacing="20">
+        <Border x:Name="PastePanel"
+                Classes="paste-panel"
+                Focusable="True"
+                KeyDown="PastePanel_OnKeyDown"
+                PointerPressed="PastePanel_OnPointerPressed">
+          <Grid RowDefinitions="*,Auto">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+              <TextBlock Classes="hero-title" Text="Cmd+V / Ctrl+V 粘贴图片" HorizontalAlignment="Center" />
+              <TextBlock Classes="hero-status" Text="{Binding PasteStatus}" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,26,0,0">
+              <TextBlock Classes="muted" Text="Focus" />
+              <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RecentSummary}" />
+            </Grid>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="gallery-panel" Padding="18">
+          <Grid RowDefinitions="Auto,*" RowSpacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="section-heading" Text="近期粘贴" />
+              <Button Grid.Column="1"
+                      Classes="quiet-button"
+                      Content="Clear"
+                      Command="{Binding ClearRecentImagesCommand}" />
+            </Grid>
+
+            <Grid Grid.Row="1">
+              <TextBlock Classes="empty-state"
+                         IsVisible="{Binding IsRecentImagesEmpty}"
+                         Text="暂无图片"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+
+              <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding HasRecentImages}">
+                <ItemsControl ItemsSource="{Binding RecentImages}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:PastedImageItem">
+                      <Border Classes="image-card" Margin="0,0,12,0">
+                        <Grid RowDefinitions="112,Auto">
+                          <Border Classes="thumb-frame">
+                            <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                          </Border>
+
+                          <StackPanel Grid.Row="1" Spacing="2" Margin="0,9,0,0">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="muted" Text="{Binding Dimensions}" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <ScrollViewer IsVisible="{Binding IsHistorySelected}" Padding="24">
+        <Grid RowDefinitions="Auto,*" RowSpacing="18">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="page-title" Text="历史图片" />
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RecentSummary}" VerticalAlignment="Center" />
+          </Grid>
+
+          <TextBlock Grid.Row="1"
+                     Classes="empty-state"
+                     IsVisible="{Binding IsRecentImagesEmpty}"
+                     Text="暂无历史图片"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+
+          <ItemsControl Grid.Row="1" ItemsSource="{Binding RecentImages}" IsVisible="{Binding HasRecentImages}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PastedImageItem">
+                <Border Classes="history-card" Margin="0,0,16,16">
+                  <Grid RowDefinitions="148,Auto">
+                    <Border Classes="thumb-frame">
+                      <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                    </Border>
+
+                    <StackPanel Grid.Row="1" Spacing="4" Margin="0,12,0,0">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding SourceName}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding PastedAtLabel}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </ScrollViewer>
+
+      <Grid IsVisible="{Binding IsSettingsSelected}" Margin="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="18">
+        <TextBlock Classes="page-title" Text="设置" />
+        <Border Grid.Row="1" Classes="settings-panel" Padding="18">
+          <StackPanel Spacing="18">
+            <TextBlock Classes="section-heading" Text="本地桶位置" />
+
+            <Border Classes="segmented-control" Padding="4">
+              <Grid ColumnDefinitions="*,*">
+                <ToggleButton Classes="segment-button"
+                              Content="系统临时目录"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              IsChecked="{Binding UseSystemTempBucket, Mode=OneWay}"
+                              Command="{Binding SelectSystemTempBucketCommand}" />
+                <ToggleButton Grid.Column="1"
+                              Classes="segment-button"
+                              Content="自定义目录"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              IsChecked="{Binding UseCustomBucketDirectory, Mode=OneWay}"
+                              Command="{Binding SelectCustomBucketDirectoryModeCommand}" />
+              </Grid>
+            </Border>
+
+            <Border Classes="path-panel" Padding="12">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="caption" Text="{Binding SelectedBucketLocationTitle}" />
+                  <TextBlock Classes="path-text"
+                             Text="{Binding SelectedBucketDirectoryLabel}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Classes="quiet-button"
+                        Content="复制"
+                        VerticalAlignment="Center"
+                        Click="CopyBucketPath_OnClick" />
+
+                <Button Grid.Column="2"
+                        Classes="quiet-button"
+                        Content="修改"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsCustomBucketDirectorySelected}"
+                        Click="SelectCustomBucketDirectory_OnClick" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Classes="settings-panel" Padding="18">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section-heading" Text="配置文件所在路径" />
+            <Border Classes="path-panel" Padding="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="caption" Text="实际运行时路径" />
+                  <TextBlock Classes="path-text"
+                             Text="{Binding SettingsFilePath}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Classes="quiet-button"
+                        Content="复制"
+                        VerticalAlignment="Center"
+                        Click="CopySettingsPath_OnClick" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+    </Grid>
+
+    <Border Classes="config-toast"
+            IsVisible="{Binding IsConfigSaveToastVisible}"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Margin="0,18,18,0"
+            Padding="14,12">
+      <TextBlock Classes="toast-text" Text="{Binding ConfigSaveToastMessage}" />
+    </Border>
+  </Grid>
+</Window>
