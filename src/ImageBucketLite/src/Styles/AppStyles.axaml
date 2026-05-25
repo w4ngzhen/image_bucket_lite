@@ -25,13 +25,17 @@
     <Setter Property="Foreground" Value="#F4F4F5" />
   </Style>
 
-  <Style Selector="TextBlock.hero-title">
+  <Style Selector="TextBlock.paste-shortcut">
     <Setter Property="FontSize" Value="38" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#71717A" />
+  </Style>
+
+  <Style Selector="TextBlock.paste-shortcut.focused">
     <Setter Property="Foreground" Value="#34D399" />
   </Style>
 
-  <Style Selector="TextBlock.hero-status">
+  <Style Selector="TextBlock.paste-ready">
     <Setter Property="FontSize" Value="16" />
     <Setter Property="Foreground" Value="#34D399" />
   </Style>
@@ -180,7 +184,8 @@
   </Style>
 
   <Style Selector="Border.image-card">
-    <Setter Property="Width" Value="164" />
+    <Setter Property="Width" Value="184" />
+    <Setter Property="Height" Value="184" />
     <Setter Property="Background" Value="#202229" />
     <Setter Property="BorderBrush" Value="#303642" />
     <Setter Property="BorderThickness" Value="1" />
@@ -188,18 +193,64 @@
     <Setter Property="Padding" Value="10" />
   </Style>
 
-  <Style Selector="Border.history-card">
-    <Setter Property="Width" Value="220" />
-    <Setter Property="Background" Value="#202229" />
-    <Setter Property="BorderBrush" Value="#303642" />
+  <Style Selector="Border.image-card:pointerover">
+    <Setter Property="Background" Value="#252A32" />
+    <Setter Property="BorderBrush" Value="#34D399" />
+  </Style>
+
+  <Style Selector="Border.image-card.highlighted">
+    <Setter Property="Background" Value="#173428" />
+    <Setter Property="BorderBrush" Value="#34D399" />
+  </Style>
+
+  <Style Selector="Button.preview-button">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Margin" Value="8" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Background" Value="#D1FAE5" />
+    <Setter Property="Foreground" Value="#052E1A" />
+    <Setter Property="BorderBrush" Value="#34D399" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <Style Selector="Border.image-card:pointerover Button.preview-button">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+
+  <Style Selector="Border.large-preview-backdrop">
+    <Setter Property="Background" Value="#CC000000" />
+    <Setter Property="Padding" Value="36" />
+  </Style>
+
+  <Style Selector="Border.large-preview-panel">
+    <Setter Property="Background" Value="#181A20" />
+    <Setter Property="BorderBrush" Value="#34D399" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="12" />
+  </Style>
+
+  <Style Selector="Border.large-preview-frame">
+    <Setter Property="Background" Value="#0B0C0F" />
+    <Setter Property="BorderBrush" Value="#303642" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Height" Value="560" />
   </Style>
 
   <Style Selector="Border.thumb-frame">
     <Setter Property="Background" Value="#111318" />
+    <Setter Property="BorderBrush" Value="#2B3038" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
+
+  <Style Selector="Border.image-card:pointerover Border.thumb-frame">
+    <Setter Property="BorderBrush" Value="#34D399" />
+  </Style>
+
 </Styles>

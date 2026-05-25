@@ -11,3 +11,4 @@ obj/
 *.sln.docstates
 TestResults/
 artifacts/
+.DS_Store

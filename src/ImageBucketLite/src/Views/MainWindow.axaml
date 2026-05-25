@@ -25,11 +25,6 @@
                         IsChecked="{Binding IsHomeSelected, Mode=OneWay}"
                         Command="{Binding ShowHomeCommand}" />
           <ToggleButton Classes="nav-button"
-                        Content="历史图片"
-                        HorizontalAlignment="Stretch"
-                        IsChecked="{Binding IsHistorySelected, Mode=OneWay}"
-                        Command="{Binding ShowHistoryCommand}" />
-          <ToggleButton Classes="nav-button"
                         Content="设置"
                         HorizontalAlignment="Stretch"
                         IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
@@ -46,30 +41,35 @@
     </Border>
 
     <Grid Grid.Column="1" Background="#101114">
-      <Grid IsVisible="{Binding IsHomeSelected}" RowDefinitions="*,224" Margin="24" RowSpacing="20">
+      <Grid IsVisible="{Binding IsHomeSelected}" RowDefinitions="*,284" Margin="24" RowSpacing="20">
         <Border x:Name="PastePanel"
                 Classes="paste-panel"
                 Focusable="True"
                 KeyDown="PastePanel_OnKeyDown"
-                PointerPressed="PastePanel_OnPointerPressed">
-          <Grid RowDefinitions="*,Auto">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-              <TextBlock Classes="hero-title" Text="Cmd+V / Ctrl+V 粘贴图片" HorizontalAlignment="Center" />
-              <TextBlock Classes="hero-status" Text="{Binding PasteStatus}" HorizontalAlignment="Center" />
-            </StackPanel>
-
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,26,0,0">
-              <TextBlock Classes="muted" Text="Focus" />
-              <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RecentSummary}" />
-            </Grid>
-          </Grid>
+                GotFocus="PastePanel_OnGotFocus"
+                LostFocus="PastePanel_OnLostFocus"
+                PointerEntered="PastePanel_OnPointerEntered">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+            <TextBlock Classes="paste-shortcut"
+                       Classes.focused="{Binding IsPastePanelFocused}"
+                       Text="{Binding PasteShortcutText}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Classes="paste-ready"
+                       Text="ready"
+                       IsVisible="{Binding IsPastePanelFocused}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
         </Border>
 
         <Border Grid.Row="1" Classes="gallery-panel" Padding="18">
           <Grid RowDefinitions="Auto,*" RowSpacing="14">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <TextBlock Classes="section-heading" Text="近期粘贴" />
               <Button Grid.Column="1"
+                      Classes="quiet-button"
+                      Content="Refresh"
+                      Command="{Binding RefreshBucketImagesCommand}" />
+              <Button Grid.Column="2"
                       Classes="quiet-button"
                       Content="Clear"
                       Command="{Binding ClearRecentImagesCommand}" />
@@ -85,7 +85,8 @@
               <ScrollViewer HorizontalScrollBarVisibility="Auto"
                             VerticalScrollBarVisibility="Disabled"
                             IsVisible="{Binding HasRecentImages}">
-                <ItemsControl ItemsSource="{Binding RecentImages}">
+                <ItemsControl x:Name="RecentItemsControl"
+                              ItemsSource="{Binding RecentImages}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                       <StackPanel Orientation="Horizontal" />
@@ -94,14 +95,24 @@
 
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:PastedImageItem">
-                      <Border Classes="image-card" Margin="0,0,12,0">
+                      <Border Classes="image-card"
+                              Classes.highlighted="{Binding IsHighlighted}"
+                              Margin="0,0,12,0">
                         <Grid RowDefinitions="112,Auto">
-                          <Border Classes="thumb-frame">
-                            <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                          <Border Classes="thumb-frame"
+                                  PointerPressed="Thumbnail_OnPointerPressed">
+                            <Grid>
+                              <Image Source="{Binding Image}" Stretch="Uniform" />
+                              <Button Classes="preview-button"
+                                      Content="大图"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Top"
+                                      Click="OpenLargeImage_OnClick" />
+                            </Grid>
                           </Border>
 
                           <StackPanel Grid.Row="1" Spacing="2" Margin="0,9,0,0">
-                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Classes="muted" Text="{Binding Dimensions}" />
                           </StackPanel>
                         </Grid>
@@ -114,48 +125,6 @@
           </Grid>
         </Border>
       </Grid>
-
-      <ScrollViewer IsVisible="{Binding IsHistorySelected}" Padding="24">
-        <Grid RowDefinitions="Auto,*" RowSpacing="18">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="page-title" Text="历史图片" />
-            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RecentSummary}" VerticalAlignment="Center" />
-          </Grid>
-
-          <TextBlock Grid.Row="1"
-                     Classes="empty-state"
-                     IsVisible="{Binding IsRecentImagesEmpty}"
-                     Text="暂无历史图片"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center" />
-
-          <ItemsControl Grid.Row="1" ItemsSource="{Binding RecentImages}" IsVisible="{Binding HasRecentImages}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="models:PastedImageItem">
-                <Border Classes="history-card" Margin="0,0,16,16">
-                  <Grid RowDefinitions="148,Auto">
-                    <Border Classes="thumb-frame">
-                      <Image Source="{Binding Image}" Stretch="UniformToFill" />
-                    </Border>
-
-                    <StackPanel Grid.Row="1" Spacing="4" Margin="0,12,0,0">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="muted" Text="{Binding SourceName}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="muted" Text="{Binding PastedAtLabel}" />
-                    </StackPanel>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Grid>
-      </ScrollViewer>
 
       <Grid IsVisible="{Binding IsSettingsSelected}" Margin="24" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="18">
         <TextBlock Classes="page-title" Text="设置" />
@@ -239,6 +208,52 @@
             Margin="0,18,18,0"
             Padding="14,12">
       <TextBlock Classes="toast-text" Text="{Binding ConfigSaveToastMessage}" />
+    </Border>
+
+    <Border Classes="large-preview-backdrop"
+            IsVisible="{Binding IsLargeImagePreviewVisible}"
+            PointerPressed="LargeImageBackdrop_OnPointerPressed">
+      <Border Classes="large-preview-panel"
+              Width="880"
+              MaxWidth="980"
+              MaxHeight="680"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Padding="16"
+              PointerPressed="LargeImagePanel_OnPointerPressed">
+        <Grid RowDefinitions="Auto,*" RowSpacing="14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="section-heading"
+                         Text="{Binding LargeImagePreviewTitle}"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="path-text"
+                         Text="{Binding LargeImagePreviewPath}"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Classes="quiet-button"
+                    Content="关闭"
+                    VerticalAlignment="Top"
+                    Command="{Binding CloseLargeImagePreviewCommand}" />
+          </Grid>
+
+          <Border x:Name="LargePreviewFrame"
+                  Grid.Row="1"
+                  Classes="large-preview-frame"
+                  PointerWheelChanged="LargePreviewFrame_OnPointerWheelChanged"
+                  PointerPressed="LargePreviewFrame_OnPointerPressed"
+                  PointerMoved="LargePreviewFrame_OnPointerMoved"
+                  PointerReleased="LargePreviewFrame_OnPointerReleased"
+                  PointerCaptureLost="LargePreviewFrame_OnPointerCaptureLost">
+            <Image x:Name="LargePreviewImage"
+                   Source="{Binding LargeImagePreviewImage}"
+                   Stretch="Uniform"
+                   RenderTransformOrigin="0,0" />
+          </Border>
+        </Grid>
+      </Border>
     </Border>
   </Grid>
 </Window>

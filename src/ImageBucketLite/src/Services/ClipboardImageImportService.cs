@@ -35,32 +35,43 @@ public sealed class ClipboardImageImportService
         new("bmp", ".bmp", ["image/bmp", "image/x-bmp", "BMP", "public.bmp"], IsBmp)
     ];
 
-    public async Task<ImportedImage?> ImportAsync(IClipboard clipboard, string bucketDirectory)
+    public async Task<ClipboardImageImportResult> ImportAsync(IClipboard clipboard, string bucketDirectory)
     {
         Directory.CreateDirectory(bucketDirectory);
 
         var localImage = await TryImportLocalImageAsync(clipboard, bucketDirectory);
-        if (localImage is not null)
+        if (localImage.Image is not null)
         {
-            return localImage;
+            return ClipboardImageImportResult.Imported(localImage.Image);
         }
 
-        return await TryImportBinaryImageAsync(clipboard, bucketDirectory);
+        var binaryImage = await TryImportBinaryImageAsync(clipboard, bucketDirectory);
+        if (binaryImage.Image is not null)
+        {
+            return ClipboardImageImportResult.Imported(binaryImage.Image);
+        }
+
+        return localImage.HasClipboardData || binaryImage.HasClipboardData
+            ? ClipboardImageImportResult.UnsupportedData()
+            : ClipboardImageImportResult.Empty();
     }
 
-    private static async Task<ImportedImage?> TryImportLocalImageAsync(IClipboard clipboard, string bucketDirectory)
+    private static async Task<ImageImportAttempt> TryImportLocalImageAsync(IClipboard clipboard, string bucketDirectory)
     {
+        var hasClipboardData = false;
         var files = await clipboard.TryGetFilesAsync();
         if (files is not null)
         {
+            var fileItems = files.ToList();
+            hasClipboardData = fileItems.Count > 0;
             try
             {
-                foreach (var file in files.OfType<IStorageFile>())
+                foreach (var file in fileItems.OfType<IStorageFile>())
                 {
                     var localPath = file.Path?.IsFile == true ? file.Path.LocalPath : null;
                     if (IsSupportedImagePath(localPath) && File.Exists(localPath))
                     {
-                        return ImportLocalFile(localPath, bucketDirectory);
+                        return new ImageImportAttempt(ImportLocalFile(localPath, bucketDirectory), HasClipboardData: true);
                     }
 
                     if (SupportedImageExtensions.Contains(Path.GetExtension(file.Name)))
@@ -70,14 +81,16 @@ public sealed class ClipboardImageImportService
                         var binaryFormat = DetectBinaryFormat(bytes, Path.GetExtension(file.Name));
                         if (binaryFormat is not null)
                         {
-                            return ImportBinaryBytes(bytes, binaryFormat, bucketDirectory, file.Name);
+                            return new ImageImportAttempt(
+                                ImportBinaryBytes(bytes, binaryFormat, bucketDirectory, file.Name),
+                                HasClipboardData: true);
                         }
                     }
                 }
             }
             finally
             {
-                foreach (var file in files)
+                foreach (var file in fileItems)
                 {
                     file.Dispose();
                 }
@@ -85,28 +98,37 @@ public sealed class ClipboardImageImportService
         }
 
         var text = await clipboard.TryGetTextAsync();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            hasClipboardData = true;
+        }
+
         foreach (var candidatePath in EnumerateLocalPathCandidates(text))
         {
             if (IsSupportedImagePath(candidatePath) && File.Exists(candidatePath))
             {
-                return ImportLocalFile(candidatePath, bucketDirectory);
+                return new ImageImportAttempt(ImportLocalFile(candidatePath, bucketDirectory), HasClipboardData: true);
             }
         }
 
-        return null;
+        return new ImageImportAttempt(null, hasClipboardData);
     }
 
-    private static async Task<ImportedImage?> TryImportBinaryImageAsync(IClipboard clipboard, string bucketDirectory)
+    private static async Task<ImageImportAttempt> TryImportBinaryImageAsync(IClipboard clipboard, string bucketDirectory)
     {
+        var hasClipboardData = false;
         using var dataTransfer = await clipboard.TryGetDataAsync();
         if (dataTransfer is not null)
         {
+            hasClipboardData = dataTransfer.Items.Any(item => item.Formats.Any());
             foreach (var binaryFormat in BinaryFormatPriority)
             {
                 var bytes = await TryGetFormatBytesAsync(dataTransfer, binaryFormat);
                 if (bytes is not null && binaryFormat.Matches(bytes))
                 {
-                    return ImportBinaryBytes(bytes, binaryFormat, bucketDirectory, $"Clipboard {binaryFormat.Name}");
+                    return new ImageImportAttempt(
+                        ImportBinaryBytes(bytes, binaryFormat, bucketDirectory, $"Clipboard {binaryFormat.Name}"),
+                        HasClipboardData: true);
                 }
             }
         }
@@ -114,7 +136,7 @@ public sealed class ClipboardImageImportService
         var bitmap = await clipboard.TryGetBitmapAsync();
         if (bitmap is null)
         {
-            return null;
+            return new ImageImportAttempt(null, hasClipboardData);
         }
 
         await using var stream = new MemoryStream();
@@ -122,7 +144,9 @@ public sealed class ClipboardImageImportService
         bitmap.Dispose();
 
         var pngBytes = stream.ToArray();
-        return ImportBinaryBytes(pngBytes, BinaryFormatPriority[0], bucketDirectory, "Clipboard bitmap");
+        return new ImageImportAttempt(
+            ImportBinaryBytes(pngBytes, BinaryFormatPriority[0], bucketDirectory, "Clipboard bitmap"),
+            HasClipboardData: true);
     }
 
     private static ImportedImage ImportLocalFile(string sourcePath, string bucketDirectory)
@@ -391,5 +415,36 @@ public sealed class ClipboardImageImportService
                 matches)
         {
         }
+    }
+
+    private sealed record ImageImportAttempt(
+        ImportedImage? Image,
+        bool HasClipboardData);
+}
+
+public enum ClipboardImageImportStatus
+{
+    Imported,
+    Empty,
+    UnsupportedData
+}
+
+public sealed record ClipboardImageImportResult(
+    ImportedImage? Image,
+    ClipboardImageImportStatus Status)
+{
+    public static ClipboardImageImportResult Imported(ImportedImage image)
+    {
+        return new ClipboardImageImportResult(image, ClipboardImageImportStatus.Imported);
+    }
+
+    public static ClipboardImageImportResult Empty()
+    {
+        return new ClipboardImageImportResult(null, ClipboardImageImportStatus.Empty);
+    }
+
+    public static ClipboardImageImportResult UnsupportedData()
+    {
+        return new ClipboardImageImportResult(null, ClipboardImageImportStatus.UnsupportedData);
     }
 }
